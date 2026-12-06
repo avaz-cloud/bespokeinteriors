@@ -745,8 +745,13 @@ form.addEventListener('submit',async e=>{e.preventDefault();const ok=[check('nam
   const postNormally=()=>{
     if(/^https?:/.test(location.protocol)){let n=form.querySelector('input[name="_next"]');if(!n){n=document.createElement('input');n.type='hidden';n.name='_next';form.appendChild(n)}
       n.value=location.href.split('#')[0].split('?')[0]+'?sent='+encodeURIComponent(String(data.name).trim().split(/\s+/)[0])+(MULTI?'':'#contact')}
-    form.submit()};
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+    form.submit();
+    // If the page still hasn't moved on after a few seconds, the browser couldn't reach the form service: say so, with an email fallback.
+    setTimeout(()=>{if(document.visibilityState==='hidden')return;
+      const body=encodeURIComponent(`Name: ${data.name}\nEmail: ${data.email}\nTelephone: ${data.phone||''}\nParish: ${data.parish||''}\nPlanning: ${data.service||''}\n\n${data.message||''}`);
+      formErr.innerHTML=`Your enquiry couldn’t be sent just now. Please try again, or email it to <a href="mailto:hello@bespokeinteriors.gg?subject=Website%20enquiry&body=${body}">hello@bespokeinteriors.gg</a>.`;
+      formErr.hidden=false;sendBtn.disabled=false;sendBtn.textContent='Send enquiry'},8000)};
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);
   try{
     const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data),signal:ctrl.signal});
     const j=await r.json().catch(()=>({}));
