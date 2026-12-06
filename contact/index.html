@@ -739,18 +739,23 @@ form.addEventListener('submit',async e=>{e.preventDefault();const ok=[check('nam
   const data={};fd.forEach((v,k)=>{if(k==='_honey')return;data[k]=data[k]?data[k]+', '+v:v});
   data._replyto=data.email;
   formErr.hidden=true;sendBtn.disabled=true;sendBtn.textContent='Sending…';
+  const showDone=()=>{document.getElementById('doneTitle').textContent=`Thank you, ${String(data.name).trim().split(/\s+/)[0]}.`;form.hidden=true;done.hidden=false;done.focus()};
+  // If the quick send fails, stalls or the address still needs activating, post the form the ordinary way instead.
+  // FormSubmit then shows its own confirmation (or activation) page and returns the visitor to the thank-you message.
+  const postNormally=()=>{
+    if(/^https?:/.test(location.protocol)){let n=form.querySelector('input[name="_next"]');if(!n){n=document.createElement('input');n.type='hidden';n.name='_next';form.appendChild(n)}
+      n.value=location.href.split('#')[0].split('?')[0]+'?sent='+encodeURIComponent(String(data.name).trim().split(/\s+/)[0])+(MULTI?'':'#contact')}
+    form.submit()};
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
   try{
-    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)});
+    const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data),signal:ctrl.signal});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok||String(j.success)==='false')throw new Error(j.message||'failed');
-    document.getElementById('doneTitle').textContent=`Thank you, ${String(data.name).trim().split(/\s+/)[0]}.`;
-    form.hidden=true;done.hidden=false;done.focus();
-  }catch(err){
-    const body=encodeURIComponent(`Name: ${data.name}\nEmail: ${data.email}\nTelephone: ${data.phone||''}\nParish: ${data.parish||''}\nPlanning: ${data.service||''}\n\n${data.message||''}`);
-    formErr.innerHTML=`Your enquiry couldn’t be sent just now. Please try again, or email it to <a href="mailto:hello@bespokeinteriors.gg?subject=Website%20enquiry&body=${body}">hello@bespokeinteriors.gg</a>.`;
-    formErr.hidden=false;
-  }finally{sendBtn.disabled=false;sendBtn.textContent='Send enquiry'}
+    if(!r.ok||String(j.success)!=='true')throw new Error(j.message||'failed');
+    showDone();sendBtn.disabled=false;sendBtn.textContent='Send enquiry';
+  }catch(err){postNormally()}
+  finally{clearTimeout(timer)}
 });
+{const sent=new URLSearchParams(location.search).get('sent');if(sent!==null){document.getElementById('doneTitle').textContent=sent?`Thank you, ${sent.slice(0,40)}.`:'Thank you.';form.hidden=true;done.hidden=false;history.replaceState(null,'',location.pathname+location.hash)}}
 document.getElementById('again').addEventListener('click',()=>{form.reset();done.hidden=true;form.hidden=false;document.getElementById('name').focus()});
 }
 
