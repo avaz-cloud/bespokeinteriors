@@ -522,7 +522,7 @@ main:focus{outline:none}
         <h2 class="t-sub">Why we use it</h2>
         <p>We use your details to reply to your enquiry, arrange a home visit and talk to you about your project. We don’t add you to a mailing list, and we don’t sell or share your details for marketing.</p>
         <h2 class="t-sub">How your enquiry reaches us</h2>
-        <p>The form is handled by FormSubmit, a form service that passes your enquiry on to our email inbox. Your message is therefore processed by FormSubmit and by our email provider so that it can be delivered to us.</p>
+        <p>The form is handled by Web3Forms, a form service that passes your enquiry on to our email inbox. Your message is therefore processed by Web3Forms and by our email provider so that it can be delivered to us.</p>
         <h2 class="t-sub">How long we keep it</h2>
         <p>We keep your details for as long as we need them to deal with your enquiry and any work that follows, and then delete them.</p>
         <h2 class="t-sub">Cookies</h2>
@@ -687,7 +687,7 @@ function route(){
 }
 if(!MULTI)addEventListener('hashchange',route);
 
-/* ---------- Enquiry form: sent to hello@bespokeinteriors.gg via FormSubmit ---------- */
+/* ---------- Enquiry form: sent to hello@bespokeinteriors.gg via Web3Forms ---------- */
 if(document.getElementById('enqForm')){
 const form=document.getElementById('enqForm'),done=document.getElementById('done');
 const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
@@ -697,21 +697,25 @@ function check(id){const el=document.getElementById(id),v=el.value.trim();let ms
   document.getElementById(id==='name'?'fName':'fEmail').classList.toggle('invalid',!!msg);
   document.getElementById(id==='name'?'eName':'eEmail').textContent=msg;el.setAttribute('aria-invalid',msg?'true':'false');return !msg}
 ['name','email'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('blur',()=>{if(el.value)check(id)});el.addEventListener('input',()=>{if(el.getAttribute('aria-invalid')==='true')check(id)})});
-const ENDPOINT='https://formsubmit.co/ajax/hello@bespokeinteriors.gg',sendBtn=document.getElementById('sendBtn'),formErr=document.getElementById('formErr');
+const ENDPOINT='https://api.web3forms.com/submit',sendBtn=document.getElementById('sendBtn'),formErr=document.getElementById('formErr');
 form.addEventListener('submit',async e=>{e.preventDefault();const ok=[check('name'),check('email')];
   if(ok.includes(false)){document.getElementById(ok[0]?'email':'name').focus();return}
-  const fd=new FormData(form);if(fd.get('_honey'))return;
-  const data={};fd.forEach((v,k)=>{if(k==='_honey')return;data[k]=data[k]?data[k]+', '+v:v});
-  data._replyto=data.email;
+  const fd=new FormData(form);if(fd.get('botcheck'))return;
+  const data={};fd.forEach((v,k)=>{if(k==='botcheck')return;data[k]=data[k]?data[k]+', '+v:v});
   formErr.hidden=true;sendBtn.disabled=true;sendBtn.textContent='Sending…';
   const showDone=()=>{document.getElementById('doneTitle').textContent=`Thank you, ${String(data.name).trim().split(/\s+/)[0]}.`;form.hidden=true;done.hidden=false;done.focus()};
-  // If the quick send fails, stalls or the address still needs activating, post the form the ordinary way instead.
-  // FormSubmit then shows its own confirmation (or activation) page and returns the visitor to the thank-you message.
+  // If the quick send fails or stalls, post the form the ordinary way instead.
+  // Web3Forms then returns the visitor to the thank-you message.
   const postNormally=()=>{
-    if(/^https?:/.test(location.protocol)){let n=form.querySelector('input[name="_next"]');if(!n){n=document.createElement('input');n.type='hidden';n.name='_next';form.appendChild(n)}
+    if(/^https?:/.test(location.protocol)){let n=form.querySelector('input[name="redirect"]');if(!n){n=document.createElement('input');n.type='hidden';n.name='redirect';form.appendChild(n)}
       n.value=location.href.split('#')[0].split('?')[0]+'?sent='+encodeURIComponent(String(data.name).trim().split(/\s+/)[0])+(MULTI?'':'#contact')}
-    form.submit()};
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+    form.submit();
+    // If the page still hasn't moved on after a few seconds, the browser couldn't reach the form service: say so, with an email fallback.
+    setTimeout(()=>{if(document.visibilityState==='hidden')return;
+      const body=encodeURIComponent(`Name: ${data.name}\nEmail: ${data.email}\nTelephone: ${data.phone||''}\nParish: ${data.parish||''}\nPlanning: ${data.service||''}\n\n${data.message||''}`);
+      formErr.innerHTML=`Your enquiry couldn’t be sent just now. Please try again, or email it to <a href="mailto:hello@bespokeinteriors.gg?subject=Website%20enquiry&body=${body}">hello@bespokeinteriors.gg</a>.`;
+      formErr.hidden=false;sendBtn.disabled=false;sendBtn.textContent='Send enquiry'},8000)};
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);
   try{
     const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data),signal:ctrl.signal});
     const j=await r.json().catch(()=>({}));

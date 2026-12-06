@@ -534,10 +534,11 @@ main:focus{outline:none}
         <div><figure class="ph"><img data-img="p-56" alt="Shaker scullery painted to match the range, with a ceramic sink" width="1800" height="1200"></figure></div>
       </div>
       <div class="form-wrap">
-        <form id="enqForm" action="https://formsubmit.co/hello@bespokeinteriors.gg" method="POST" novalidate="">
-          <input type="hidden" name="_subject" value="New enquiry from the Bespoke website">
-          <input type="hidden" name="_template" value="table">
-          <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <form id="enqForm" action="https://api.web3forms.com/submit" method="POST" novalidate="">
+          <input type="hidden" name="access_key" value="bf4722a5-fc51-4c78-9167-2b9bb5a27778">
+          <input type="hidden" name="subject" value="New enquiry from the Bespoke website">
+          <input type="hidden" name="from_name" value="Bespoke Interiors website">
+          <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           <div class="f2">
             <div class="field" id="fName"><label for="name">Name</label><input type="text" id="name" name="name" autocomplete="name" required=""><span class="err" id="eName" aria-live="polite"></span></div>
             <div class="field" id="fEmail"><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email" required=""><span class="err" id="eEmail" aria-live="polite"></span></div>
@@ -722,7 +723,7 @@ function route(){
 }
 if(!MULTI)addEventListener('hashchange',route);
 
-/* ---------- Enquiry form: sent to hello@bespokeinteriors.gg via FormSubmit ---------- */
+/* ---------- Enquiry form: sent to hello@bespokeinteriors.gg via Web3Forms ---------- */
 if(document.getElementById('enqForm')){
 const form=document.getElementById('enqForm'),done=document.getElementById('done');
 const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
@@ -732,18 +733,17 @@ function check(id){const el=document.getElementById(id),v=el.value.trim();let ms
   document.getElementById(id==='name'?'fName':'fEmail').classList.toggle('invalid',!!msg);
   document.getElementById(id==='name'?'eName':'eEmail').textContent=msg;el.setAttribute('aria-invalid',msg?'true':'false');return !msg}
 ['name','email'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('blur',()=>{if(el.value)check(id)});el.addEventListener('input',()=>{if(el.getAttribute('aria-invalid')==='true')check(id)})});
-const ENDPOINT='https://formsubmit.co/ajax/hello@bespokeinteriors.gg',sendBtn=document.getElementById('sendBtn'),formErr=document.getElementById('formErr');
+const ENDPOINT='https://api.web3forms.com/submit',sendBtn=document.getElementById('sendBtn'),formErr=document.getElementById('formErr');
 form.addEventListener('submit',async e=>{e.preventDefault();const ok=[check('name'),check('email')];
   if(ok.includes(false)){document.getElementById(ok[0]?'email':'name').focus();return}
-  const fd=new FormData(form);if(fd.get('_honey'))return;
-  const data={};fd.forEach((v,k)=>{if(k==='_honey')return;data[k]=data[k]?data[k]+', '+v:v});
-  data._replyto=data.email;
+  const fd=new FormData(form);if(fd.get('botcheck'))return;
+  const data={};fd.forEach((v,k)=>{if(k==='botcheck')return;data[k]=data[k]?data[k]+', '+v:v});
   formErr.hidden=true;sendBtn.disabled=true;sendBtn.textContent='Sending…';
   const showDone=()=>{document.getElementById('doneTitle').textContent=`Thank you, ${String(data.name).trim().split(/\s+/)[0]}.`;form.hidden=true;done.hidden=false;done.focus()};
-  // If the quick send fails, stalls or the address still needs activating, post the form the ordinary way instead.
-  // FormSubmit then shows its own confirmation (or activation) page and returns the visitor to the thank-you message.
+  // If the quick send fails or stalls, post the form the ordinary way instead.
+  // Web3Forms then returns the visitor to the thank-you message.
   const postNormally=()=>{
-    if(/^https?:/.test(location.protocol)){let n=form.querySelector('input[name="_next"]');if(!n){n=document.createElement('input');n.type='hidden';n.name='_next';form.appendChild(n)}
+    if(/^https?:/.test(location.protocol)){let n=form.querySelector('input[name="redirect"]');if(!n){n=document.createElement('input');n.type='hidden';n.name='redirect';form.appendChild(n)}
       n.value=location.href.split('#')[0].split('?')[0]+'?sent='+encodeURIComponent(String(data.name).trim().split(/\s+/)[0])+(MULTI?'':'#contact')}
     form.submit();
     // If the page still hasn't moved on after a few seconds, the browser couldn't reach the form service: say so, with an email fallback.
